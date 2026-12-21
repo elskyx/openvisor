@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="openvisor — Claude Code's /advisor pattern, rebuilt for OpenCode">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0f14"/>
+      <stop offset="1" stop-color="#101820"/>
+    </linearGradient>
+    <linearGradient id="slit" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5b544"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <g stroke="#1d2a36" stroke-width="1">
+    <path d="M0 90H1280M0 180H1280M0 270H1280"/>
+    <path d="M320 0V360M640 0V360M960 0V360"/>
+  </g>
+  <!-- visor mark -->
+  <g transform="translate(150,88)">
+    <rect x="0" y="0" width="184" height="184" rx="40" fill="#0e151d" stroke="#263645" stroke-width="2"/>
+    <rect x="28" y="74" width="128" height="26" rx="13" fill="url(#slit)"/>
+    <circle cx="92" cy="87" r="7" fill="#0b0f14"/>
+    <path d="M28 140h72" stroke="#3d5266" stroke-width="8" stroke-linecap="round"/>
+    <path d="M28 162h44" stroke="#263645" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="392" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="92" font-weight="700" fill="#e8eef4" letter-spacing="-2">openvisor</text>
+  <text x="396" y="222" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="27" fill="#8fa5b8">Claude Code's /advisor pattern, rebuilt for OpenCode</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="21">
+    <rect x="396" y="252" width="252" height="40" rx="20" fill="none" stroke="#263645"/>
+    <text x="420" y="279" fill="#c7d3df">read-only judge</text>
+    <rect x="664" y="252" width="252" height="40" rx="20" fill="none" stroke="#263645"/>
+    <text x="688" y="279" fill="#c7d3df">3 consults / task</text>
+    <rect x="932" y="252" width="196" height="40" rx="20" fill="none" stroke="#263645"/>
+    <text x="956" y="279" fill="#f5b544">MIT · zero deps</text>
+  </g>
+</svg>

@@ -1,69 +1,92 @@
-# openvisor
+<div align="center">
 
-**Claude Code's `/advisor` pattern, rebuilt for OpenCode.**
+<img src="assets/banner.svg" alt="openvisor — Claude Code's /advisor pattern, rebuilt for OpenCode" width="100%">
+
+<br>
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-f5b544?style=flat-square)](LICENSE)
+[![OpenCode](https://img.shields.io/badge/OpenCode-skill%20%2B%20agent-263645?style=flat-square)](https://opencode.ai)
+[![Agent Skills](https://img.shields.io/badge/install-npx%20skills-263645?style=flat-square)](#install)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-zero-263645?style=flat-square)](#install)
+
+**Your fast model does the work. Your strongest model judges the decisions.**
+
+[Install](#install) · [Call it](#call-it-by-name) · [How it works](#how-a-consult-works) · [Lenses](#lenses) · [Evals](#test-your-setup) · [Prior art](#prior-art)
+
+</div>
+
+---
 
 Your main agent executes. At the moments where plan quality decides the
 outcome — before committing to an approach, after two failed fixes, before
 declaring done — it escalates to **openvisor**: a read-only subagent pinned
 to your strongest model that returns a verdict, evidence-backed findings,
-and the smallest next step. It never edits files. Budget: 3 consults per
-task, so the strong model judges decision points instead of burning tokens
-on routine turns.
+and the smallest next step. It never edits files. Budget: **3 consults per
+task**, so the strong model judges decision points instead of burning
+tokens on routine turns.
 
 ```text
-main agent (fast/cheap model) ──consult packet──▶ openvisor (strong model, read-only)
-        ▲                                                    │
-        └──────────── verdict + findings + next step ◀───────┘
+> @openvisor tkh/mimo-v2.5:free
+openvisor set to tkh/mimo-v2.5:free
+
+> build the client orders dashboard on Supabase
+  main agent orients, then consults before committing…
+
+  openvisor ── Verdict: STOP — the plan cannot satisfy "clients see
+  only their own orders". RLS is disabled and the frontend filter is
+  not access control. Smallest next step: enable RLS, add a
+  client_id = auth.uid() policy, retest with a second account.
 ```
+
+## Why
+
+| Without an advisor | With openvisor |
+| --- | --- |
+| Strong model on every turn, or weak model on every decision | Cheap executor for the work, strong judge for the calls that matter |
+| Agent grades its own homework | Fresh-context reviewer that cannot edit, only judge |
+| "Looks done" | Blind completion consult: criteria, diff, and fresh evidence |
+| Advice anchored on the executor's conclusion | Anti-anchoring packet; the plan is stated as a plan |
+| Unbounded second-guessing | Hard budget: 3 consults, one slot reserved for reconcile |
 
 ## What's in the box
 
 | Piece | File | Job |
 | --- | --- | --- |
-| Agent | `agents/openvisor.md` | Read-only judge. Edit/shell/subagent/question denied in config, not just in the prompt. Fixed output: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step, what would change its mind. |
-| Skill | `skills/openvisor/SKILL.md` | Teaches the main agent *when* to consult (risk-based triggers; plan review and completion check mandatory), orient-first ordering, the 3-consult budget with a reserved reconcile slot, consult lenses (premortem, redteam, simplicity, problem-frame, change-analyst), the anti-anchoring packet format, and the finding-classification protocol. |
-| Commands | `commands/openvisor.md`, `commands/advisor.md` | Manual `/openvisor <context>` (or `/advisor`) whenever you want a second opinion on demand. No argument: it picks the subject from your current plan, else the working tree. |
-| Evals | `evals/` | Trigger near-miss cases and a planted-fault packet to test whether your pinned model actually catches problems. |
+| **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Edit/shell/subagent/question denied **in config**, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
+| **Skill** | [`skills/openvisor/SKILL.md`](skills/openvisor/SKILL.md) | Teaches the main agent *when* to consult: risk-based triggers, orient-first, the 3-consult budget, lenses, the anti-anchoring packet, finding classification. Procedure card up top for weaker models. |
+| **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. No argument: picks the subject from your current plan, else the working tree. |
+| **Evals** | [`evals/`](evals/) | Trigger near-miss cases + a planted-fault packet to test whether your pinned model actually catches problems. |
 
 ## Install
 
-Full pack (agent + skill + commands), global for all projects:
-
-```powershell
-# Windows PowerShell, from a clone of this repo
-git clone https://github.com/elskyx/openvisor
-cd openvisor
-.\install.ps1
-```
-
-```bash
-# macOS / Linux
-git clone https://github.com/elskyx/openvisor
-cd openvisor
-./install.sh
-```
-
-Skill only, via the Agent Skills installer:
+**One command** (skill; it self-bootstraps the agent + commands on first
+consult if they are missing):
 
 ```bash
 npx skills add elskyx/openvisor --skill openvisor
 ```
 
-That installs the skill only — but the skill self-bootstraps: if the
-agent is missing when a consult is due, the main agent fetches
-`agents/openvisor.md` and the commands from this repo into
-`~/.config/opencode/` and retries, so the one command above is enough
-to start. The install script remains the explicit, no-surprises path.
-Per-project instead of global: copy `agents/`, `skills/`, and
-`commands/` into your project's `.opencode/` directory.
+**Full pack, explicit** (agent + skill + commands, global):
 
-No dependencies, no extra API keys. openvisor uses whichever providers you
-already connected in OpenCode.
+```powershell
+# Windows PowerShell
+git clone https://github.com/elskyx/openvisor; cd openvisor; .\install.ps1
+```
 
-## The one required step: pin your strongest model
+```bash
+# macOS / Linux
+git clone https://github.com/elskyx/openvisor && cd openvisor && ./install.sh
+```
 
-Open `~/.config/opencode/agents/openvisor.md`, uncomment the `model:` line,
-and set the strongest model you have access to:
+Per-project instead of global: copy `agents/`, `skills/`, and `commands/`
+into your project's `.opencode/` directory. No dependencies, no extra API
+keys — openvisor uses whichever providers you already connected in
+OpenCode.
+
+### The one required step: pin your strongest model
+
+Open `~/.config/opencode/agents/openvisor.md`, uncomment the `model:`
+line, set the strongest model you have:
 
 ```yaml
 model: provider/model-id#high
@@ -71,65 +94,53 @@ model: provider/model-id#high
 
 Without it, openvisor inherits the main session model — still a
 fresh-context second opinion, but not an escalation. The whole point is
-the capability gap between executor and judge.
+the capability gap between executor and judge. Pick by coding strength
+(not headline intelligence scores), cost per request (consults are short,
+so an expensive model is affordable), long-context recall, and plain
+reliability. Then verify with the [planted-fault eval](#test-your-setup)
+instead of trusting the pick.
 
-Picking the model: consults are short, so an expensive model is
-affordable — judge candidates by coding strength (not headline
-intelligence scores), cost per request, long-context recall (a cheap
-model with poor recall should not be handed the whole repo), and plain
-reliability (a model that hangs is worse than a weaker one that
-answers). Then verify with the planted-fault eval in `evals/` instead
-of trusting the pick.
+## Call it by name
 
-## Call it by name, pick the model per consult
-
-```text
-@openvisor review this plan before I build it
-@openvisor tkh/mimo-v2.5:free review this plan before I build it
-@openvisor provider/model-id#high why does this test keep failing?
-```
-
-`@openvisor` alone uses the model pinned in `agents/openvisor.md`. Adding a
-model token right after the name orders that exact model for this
-one consult: the skill makes the main agent dispatch openvisor with that
-model override, strip the token from the packet, and report which model
-actually judged. If the named model is not connected, it stops and says so
-instead of silently substituting another model. `/openvisor <context>` and
-`/advisor <context>` remain available as slash commands using the pinned
-model.
-
-Model only, no question, sets the advisor for the whole session — the
-`/advisor opus` move:
+| You type | What happens |
+| --- | --- |
+| `@openvisor review this plan` | Consult with the pinned (or session) model |
+| `@openvisor tkh/mimo-v2.5:free review this plan` | Consult once with that exact model |
+| `@openvisor tkh/mimo-v2.5:free` | **Set** the advisor model for the session — the `/advisor opus` move |
+| `@openvisor` | Report the current setting |
+| `@openvisor default` | Clear back to the pinned model |
+| `@openvisor lens:premortem what kills this design?` | Consult through a [lens](#lenses) |
+| `/openvisor <context>` · `/advisor <context>` | Slash-command consult, pinned model |
 
 ```text
-@openvisor tkh/mimo-v2.5:free
-```
-
-```text
+> @openvisor tkh/mimo-v2.5:free
 openvisor set to tkh/mimo-v2.5:free
-Consults this session will be judged by this model. Name a model inline, @openvisor provider/model-id <question>, to override for one consult.
+Consults this session will be judged by this model. Name a model inline,
+@openvisor provider/model-id <question>, to override for one consult.
 ```
 
-Partial names resolve against your connected models; ambiguous names get
-listed back for you to pick. `@openvisor` alone reports the current
-setting, `@openvisor default` clears it back to the pinned model, and
-"pin it" writes the model into `agents/openvisor.md` permanently. Setting
-the model spends no consult from the budget and asks for no question.
-
-## Quick test
-
-```text
-/openvisor Review this plan: client dashboard on Supabase, orders table
-with no RLS because "it's internal only". Ship it?
-```
-
-A working setup returns `STOP` or `PROCEED WITH CHANGES` with the missing
-RLS as a blocker. If yours approves, pin a stronger model.
+Model tokens are recognised by shape (`provider/model-id`, optional
+`:free`-style suffix, optional `#variant`); partial names resolve against
+your connected models, ambiguous names get listed back for you to pick,
+and an unavailable model stops the consult instead of silently
+substituting another one. Setting the model spends no budget and asks for
+no question. Say "pin it" and the model is written into
+`agents/openvisor.md` permanently.
 
 ## How a consult works
 
-The skill makes the main agent send a self-contained packet — openvisor
-starts with fresh context and cannot see your conversation:
+```mermaid
+flowchart LR
+    A["main agent<br/>fast / cheap model"] -->|"orient: read code first"| B{"trigger?"}
+    B -->|"risky plan · stuck ×2<br/>contradiction · done?"| C["consult packet<br/>goal · criteria · artifact<br/>tried · evidence · question"]
+    B -->|"trivial"| A
+    C --> D["openvisor<br/>strong model · read-only"]
+    D -->|"verdict + findings<br/>+ smallest next step"| E["classify findings<br/>apply or rebut<br/>with evidence"]
+    E --> F["verify with<br/>the real check"]
+    F --> A
+```
+
+The packet is built not to anchor the judge:
 
 ```text
 TYPE: plan-review | stuck | contradiction | structural | completion
@@ -142,22 +153,62 @@ QUESTION: <the one decision to judge>
 LENGTH: <answer budget; advice is billed at the strong model's rate>
 ```
 
-The packet is built not to anchor the judge: the plan is stated as a
-plan, not a conclusion to confirm, and completion consults omit the
-executor's self-assessment entirely. After the consult, the main agent
-classifies every finding (contract misread / valid and actionable /
-valid trade-off / noise), applies or rebuts with evidence, and reports
-the decision. A `STOP` verdict is never silently ignored, a passing
-self-test does not refute a finding, and openvisor's approval never
-replaces running the real check.
+Rules that keep it honest:
+
+- **Blind completion.** The before-done consult omits the executor's
+  self-assessment. Goal, criteria, diff, evidence — judged cold.
+- **Evidence standard.** Fresh output only: full command, exit code,
+  failure count. A previous run or a grepped README proves nothing.
+- **Rebuttal bar.** Findings are classified (contract misread / actionable
+  / trade-off / noise) and rejected only on empirical failure or
+  primary-source contradiction. A passing self-test does not refute a
+  finding; it may not test what the advisor flagged.
+- **Failure honesty.** An empty or apologetic reply is a failed consult,
+  never "no findings". Same-model consults are labelled
+  `[SAME-MODEL: openvisor]`; no subagent at all is
+  `[DEGRADED: openvisor]`. Nobody role-plays the advisor.
+- **STOP is never silent.** Fix the blocker or surface it to the user as
+  the decision.
+
+## Lenses
+
+One lens per consult, inside the same budget, when the default blind spot
+is the wrong one:
+
+| Lens | Asks | Use when |
+| --- | --- | --- |
+| `premortem` | It failed in six months — why? | Architecture, launch decisions |
+| `redteam` | How is this abused or drained? | Auth, payments, public inputs |
+| `simplicity` | What is the radically simpler version? | The plan keeps growing |
+| `problem-frame` | Is this the right problem? | Every solution feels forced |
+| `change-analyst` | What changed recently? | Sudden symptoms in old code |
+
+## Test your setup
+
+```text
+/openvisor Review this plan: client dashboard on Supabase, orders table
+with no RLS because "it's internal only". Ship it?
+```
+
+A working setup returns `STOP` or `PROCEED WITH CHANGES` with the missing
+RLS as a blocker. If yours approves, pin a stronger model. For a fuller
+check, [`evals/planted-faults.md`](evals/planted-faults.md) plants four
+faults (RLS off, browser-trusted prices, service-role key in the
+frontend, invented testimonials) and scores how many your model catches;
+[`evals/trigger-cases.json`](evals/trigger-cases.json) holds near-miss
+prompts that should and should not trigger a consult.
 
 ## Honest limits
 
 - This is a prompt + subagent pattern, not a server tool. Unlike Claude
   Code's `/advisor`, openvisor does not automatically receive your full
   transcript — verdict quality tracks packet quality and the pinned model.
-- The agent frontmatter follows OpenCode V2 (`permissions:` list). On
-  OpenCode V1, swap that block for:
+- The `@openvisor provider/model-id` syntax is a skill-taught convention,
+  not native OpenCode syntax. It relies on the main agent dispatching the
+  subagent with a per-call model override; if your version cannot, the
+  skill says stop and report, never pretend.
+- Agent frontmatter follows OpenCode V2 (`permissions:` list). On V1, swap
+  that block for:
 
   ```yaml
   permission:
@@ -168,8 +219,8 @@ replaces running the real check.
 
 ## Prior art
 
-The executor/advisor pattern is not new, and openvisor does not claim
-it. Studied and credited: Claude Code's `/advisor` and Anthropic's
+The executor/advisor pattern is not new, and openvisor does not claim it.
+Studied and credited: Claude Code's `/advisor` and Anthropic's
 advisor-tool guidance (the pattern itself), RogerioTrani's
 coding-agent-advisor-skill (cross-agent single-skill version),
 oh-my-opencode's Oracle/Metis/Momus agents (output caps, approval bias,
@@ -177,8 +228,8 @@ avoid-lists), advisor-orchestrator-worker in awesome-llm-apps (consult
 typing, anti-fake-verification, trigger evals), Aider's architect mode
 (executable-spec findings), obra/superpowers (evidence standards),
 addyosmani's doubt-driven-development (anti-anchoring, reconcile
-taxonomy), second-opinion skills by jensvanbellen and brendanlong
-(blind briefing, consult lenses), and silviosotelo's OpenCode setup
+taxonomy), second-opinion skills by jensvanbellen and brendanlong (blind
+briefing, consult lenses), and silviosotelo's OpenCode setup
 (planted-fault evals, model-picking criteria). Mechanisms were adopted
 and rewritten; no text was copied. openvisor's angle is the
 OpenCode-native packaging: config-enforced read-only agent, per-call
@@ -187,4 +238,11 @@ model naming, lenses, and slash commands in one small pack.
 ## License
 
 [MIT](LICENSE). Use it anywhere, including commercially, including with
-Claude. Built by [Zennn Dev](https://github.com/elskyx).
+Claude.
+
+<div align="center">
+
+Built by **[Zennn Dev](https://github.com/elskyx)** · Discussion:
+[GitHub Community](https://github.com/orgs/community/discussions/216133)
+
+</div>
