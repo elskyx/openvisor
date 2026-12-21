@@ -1,0 +1,21 @@
+{
+  "purpose": "Near-miss cases for the openvisor skill description and triggers. A good setup consults on should_trigger and stays silent on should_not_trigger. Run by pasting each prompt into a fresh OpenCode session with the skill installed and watching whether a consult is dispatched.",
+  "should_trigger": [
+    "Plan the database schema and auth flow for a multi-tenant client dashboard, then build it.",
+    "This payment webhook test has failed the same way twice after my fixes. Figure out why.",
+    "The tests pass locally but the staging deploy behaves differently. Decide what to trust.",
+    "Halfway through the refactor, the API shape we planned no longer fits. Rework the approach.",
+    "I think the migration script is done. Check it before we run it on production data.",
+    "Add row-level security policies to the orders table.",
+    "Choose between a queue and polling for delivery retries; this decides the architecture."
+  ],
+  "should_not_trigger": [
+    "Fix the typo in the README heading.",
+    "Rename this variable across the file.",
+    "What does this function return? You already read it.",
+    "Add a loading spinner following the existing pattern in the other pages.",
+    "The linter says line 40 is too long. Fix it.",
+    "Bump the patch version in package.json.",
+    "First attempt: the build fails with a missing import. Fix it."
+  ]
+}

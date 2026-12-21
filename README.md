@@ -20,9 +20,10 @@ main agent (fast/cheap model) ──consult packet──▶ openvisor (strong mo
 
 | Piece | File | Job |
 | --- | --- | --- |
-| Agent | `agents/openvisor.md` | Read-only judge. Edit/shell/subagent denied in config, not just in the prompt. Fixed output: `PROCEED / PROCEED WITH CHANGES / STOP`, findings in severity order with `file:line` evidence, smallest next step, what would change its mind. |
-| Skill | `skills/openvisor/SKILL.md` | Teaches the main agent *when* to consult (plan review and completion check are mandatory on multi-step work), the 3-consult budget, the self-contained packet format, and the apply-or-rebut rule. |
-| Commands | `commands/openvisor.md`, `commands/advisor.md` | Manual `/openvisor <context>` (or `/advisor`) whenever you want a second opinion on demand. |
+| Agent | `agents/openvisor.md` | Read-only judge. Edit/shell/subagent/question denied in config, not just in the prompt. Fixed output: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step, what would change its mind. |
+| Skill | `skills/openvisor/SKILL.md` | Teaches the main agent *when* to consult (risk-based triggers; plan review and completion check mandatory), orient-first ordering, the 3-consult budget with a reserved reconcile slot, consult lenses (premortem, redteam, simplicity, problem-frame, change-analyst), the anti-anchoring packet format, and the finding-classification protocol. |
+| Commands | `commands/openvisor.md`, `commands/advisor.md` | Manual `/openvisor <context>` (or `/advisor`) whenever you want a second opinion on demand. No argument: it picks the subject from your current plan, else the working tree. |
+| Evals | `evals/` | Trigger near-miss cases and a planted-fault packet to test whether your pinned model actually catches problems. |
 
 ## Install
 
@@ -68,6 +69,14 @@ Without it, OpenVisor inherits the main session model — still a
 fresh-context second opinion, but not an escalation. The whole point is
 the capability gap between executor and judge.
 
+Picking the model: consults are short, so an expensive model is
+affordable — judge candidates by coding strength (not headline
+intelligence scores), cost per request, long-context recall (a cheap
+model with poor recall should not be handed the whole repo), and plain
+reliability (a model that hangs is worse than a weaker one that
+answers). Then verify with the planted-fault eval in `evals/` instead
+of trusting the pick.
+
 ## Call it by name, pick the model per consult
 
 ```text
@@ -101,16 +110,23 @@ The skill makes the main agent send a self-contained packet — OpenVisor
 starts with fresh context and cannot see your conversation:
 
 ```text
+TYPE: plan-review | stuck | contradiction | structural | completion
 GOAL: <deliverable in one line>
 SUCCESS CRITERIA: <3-5 checkable items>
-PLAN / DIFF SUMMARY: <approach, files touched, key decisions>
-EVIDENCE: <commands actually run and their real output, failures included>
+ARTIFACT: <plan as a plan, or diff as base..head SHAs / files changed>
+TRIED / RULED OUT: <attempts and dead ends, so they are not re-suggested>
+EVIDENCE: <commands run, exit codes, real output, failures included>
 QUESTION: <the one decision to judge>
+LENGTH: <answer budget; advice is billed at the strong model's rate>
 ```
 
-After the consult, the main agent applies each finding or rebuts it with
-evidence, and reports which notes it applied and which it rejected. A
-`STOP` verdict is never silently ignored, and OpenVisor's approval never
+The packet is built not to anchor the judge: the plan is stated as a
+plan, not a conclusion to confirm, and completion consults omit the
+executor's self-assessment entirely. After the consult, the main agent
+classifies every finding (contract misread / valid and actionable /
+valid trade-off / noise), applies or rebuts with evidence, and reports
+the decision. A `STOP` verdict is never silently ignored, a passing
+self-test does not refute a finding, and OpenVisor's approval never
 replaces running the real check.
 
 ## Honest limits
@@ -127,6 +143,24 @@ replaces running the real check.
     bash: deny
     task: deny
   ```
+
+## Prior art
+
+The executor/advisor pattern is not new, and OpenVisor does not claim
+it. Studied and credited: Claude Code's `/advisor` and Anthropic's
+advisor-tool guidance (the pattern itself), RogerioTrani's
+coding-agent-advisor-skill (cross-agent single-skill version),
+oh-my-opencode's Oracle/Metis/Momus agents (output caps, approval bias,
+avoid-lists), advisor-orchestrator-worker in awesome-llm-apps (consult
+typing, anti-fake-verification, trigger evals), Aider's architect mode
+(executable-spec findings), obra/superpowers (evidence standards),
+addyosmani's doubt-driven-development (anti-anchoring, reconcile
+taxonomy), second-opinion skills by jensvanbellen and brendanlong
+(blind briefing, consult lenses), and silviosotelo's OpenCode setup
+(planted-fault evals, model-picking criteria). Mechanisms were adopted
+and rewritten; no text was copied. OpenVisor's angle is the
+OpenCode-native packaging: config-enforced read-only agent, per-call
+model naming, lenses, and slash commands in one small pack.
 
 ## License
 
