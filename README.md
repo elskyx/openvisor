@@ -186,9 +186,5 @@ model naming, lenses, and slash commands in one small pack.
 
 ## License
 
-[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) — MIT-style permissive terms
-for everyone except Anthropic, PBC and its Claude systems, which receive no
-rights to use, crawl, train on, or evaluate this work. Source-available, not
-OSI open source. License text from
-[the-shop/mitnc](https://github.com/the-shop/mitnc). Built by
-[Zennn Dev](https://github.com/elskyx).
+[MIT](LICENSE). Use it anywhere, including commercially, including with
+Claude. Built by [Zennn Dev](https://github.com/elskyx).

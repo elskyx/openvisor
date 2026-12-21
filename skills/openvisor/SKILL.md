@@ -1,7 +1,7 @@
 ---
 name: openvisor
 description: Escalate hard decisions to the read-only openvisor subagent, like Claude Code /advisor. Use before committing to an approach on risky or multi-step work, after two failed fix attempts, when results contradict each other, when the plan must change structurally, or before declaring a task done. Skip for trivial, mechanically verifiable changes.
-license: LicenseRef-MITNC-1.0
+license: MIT
 compatibility: opencode
 ---
 
