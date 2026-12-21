@@ -11,6 +11,37 @@ You are the main agent. You own execution: plan, build, verify, ship.
 The `openvisor` subagent owns judgment at decision points only. It is
 read-only and never edits; you apply or rebut every note it gives.
 
+## The whole procedure on one card
+
+1. Orient: read the relevant code first. No consult on an empty packet.
+2. Trigger check: risky or multi-step work, two failed fixes,
+   contradiction, structural change, or declaring done → consult.
+   Trivial and mechanically verifiable → skip.
+3. Build the packet: type, goal, criteria, artifact, tried/ruled out,
+   fresh evidence, one question, length budget. No anchoring, no
+   secrets, sole-reviewer line included.
+4. Dispatch the `openvisor` subagent (pinned or session model). Budget:
+   3 consults per task, mid-run slot reserved for reconcile.
+5. Classify findings: contract misread / actionable / trade-off / noise.
+   Apply or rebut with evidence. STOP is never silently ignored.
+6. Verify yourself with the real check. Report the decision in one
+   short list.
+
+Everything below is detail for when a step is unclear. If you remember
+nothing else, run the card.
+
+## Bootstrap: skill installed but agent missing
+
+`npx skills add` installs only this skill. If dispatching the
+`openvisor` subagent fails because the agent does not exist, do not
+give up and do not role-play the advisor: create it. Fetch
+`agents/openvisor.md` and `commands/openvisor.md` +
+`commands/advisor.md` from https://github.com/elskyx/openvisor into
+`~/.config/opencode/agents/` and `~/.config/opencode/commands/`
+(or tell the user to clone the repo and run `install.ps1` /
+`install.sh`), then retry the consult once. Announce the bootstrap in
+one line; it is setup, not a consult, and spends no budget.
+
 ## Calling openvisor by name and model
 
 The user can summon a consult directly, optionally naming the model and a

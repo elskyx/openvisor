@@ -49,9 +49,13 @@ Skill only, via the Agent Skills installer:
 npx skills add elskyx/openvisor --skill openvisor
 ```
 
-That installs the skill; the agent and commands still need the install
-script above. Per-project instead of global: copy `agents/`, `skills/`,
-and `commands/` into your project's `.opencode/` directory.
+That installs the skill only — but the skill self-bootstraps: if the
+agent is missing when a consult is due, the main agent fetches
+`agents/openvisor.md` and the commands from this repo into
+`~/.config/opencode/` and retries, so the one command above is enough
+to start. The install script remains the explicit, no-surprises path.
+Per-project instead of global: copy `agents/`, `skills/`, and
+`commands/` into your project's `.opencode/` directory.
 
 No dependencies, no extra API keys. openvisor uses whichever providers you
 already connected in OpenCode.
