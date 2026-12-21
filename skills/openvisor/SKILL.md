@@ -43,6 +43,41 @@ lens:
   below. Build the packet from the current task context; do not forward
   the raw question alone when you hold the goal, criteria, and evidence.
 
+### Setting the advisor model (model only, no question)
+
+`@openvisor <model>` or `@openvisor (<model>)` with no question after it
+is not a consult. It sets the advisor model for the rest of the session,
+the way Claude Code's `/advisor opus` does. Handle it exactly like this:
+
+1. Resolve the name against connected models. Exact `provider/model-id`
+   wins; a partial or bare name (`glm-5-3-flash-uncencored`, `opus`)
+   resolves if it matches exactly one connected model — search the model
+   list by its distinctive parts before declaring it missing. If several
+   match, list them and ask which one. If none match, say so in one line
+   and keep the previous setting.
+2. Remember the resolved model as the session advisor model. Every later
+   consult in this session — automatic triggers, `/openvisor`, and bare
+   `@openvisor <question>` — dispatches with it, until the user sets
+   another one or names a model inline for a single consult (inline wins
+   for that consult only, then the session setting resumes).
+3. Reply with the confirmation only. No packet, no demand for a
+   question, no consult spent from the budget:
+
+```text
+OpenVisor set to 9router/c.id/glm/glm-5-3-flash-uncencored
+Consults this session will be judged by this model. Name a model inline, @openvisor (provider/model-id) <question>, to override for one consult.
+```
+
+   `@openvisor` alone, with neither model nor question, reports the
+   current setting in the same shape: `OpenVisor is set to <model>`
+   (or `the pinned model in agents/openvisor.md` when nothing was set
+   this session). `@openvisor default` clears the session setting back
+   to the pinned model.
+4. Session setting is not persistence. If the user says "pin it" or
+   "selalu pakai ini", edit the `model:` line in
+   `~/.config/opencode/agents/openvisor.md` to the resolved model and
+   confirm that instead.
+
 ## Orient first, then consult
 
 Reading files, listing directories, and gathering facts is orientation,

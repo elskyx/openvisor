@@ -94,6 +94,24 @@ instead of silently substituting another model. `/openvisor <context>` and
 `/advisor <context>` remain available as slash commands using the pinned
 model.
 
+Model only, no question, sets the advisor for the whole session — the
+`/advisor opus` move:
+
+```text
+@openvisor glm/glm-5-3-flash-uncencored
+```
+
+```text
+OpenVisor set to 9router/c.id/glm/glm-5-3-flash-uncencored
+Consults this session will be judged by this model. Name a model inline, @openvisor (provider/model-id) <question>, to override for one consult.
+```
+
+Partial names resolve against your connected models; ambiguous names get
+listed back for you to pick. `@openvisor` alone reports the current
+setting, `@openvisor default` clears it back to the pinned model, and
+"pin it" writes the model into `agents/openvisor.md` permanently. Setting
+the model spends no consult from the budget and asks for no question.
+
 ## Quick test
 
 ```text
