@@ -1,10 +1,10 @@
-# OpenVisor
+# openvisor
 
 **Claude Code's `/advisor` pattern, rebuilt for OpenCode.**
 
 Your main agent executes. At the moments where plan quality decides the
 outcome — before committing to an approach, after two failed fixes, before
-declaring done — it escalates to **OpenVisor**: a read-only subagent pinned
+declaring done — it escalates to **openvisor**: a read-only subagent pinned
 to your strongest model that returns a verdict, evidence-backed findings,
 and the smallest next step. It never edits files. Budget: 3 consults per
 task, so the strong model judges decision points instead of burning tokens
@@ -53,7 +53,7 @@ That installs the skill; the agent and commands still need the install
 script above. Per-project instead of global: copy `agents/`, `skills/`,
 and `commands/` into your project's `.opencode/` directory.
 
-No dependencies, no extra API keys. OpenVisor uses whichever providers you
+No dependencies, no extra API keys. openvisor uses whichever providers you
 already connected in OpenCode.
 
 ## The one required step: pin your strongest model
@@ -65,7 +65,7 @@ and set the strongest model you have access to:
 model: provider/model-id#high
 ```
 
-Without it, OpenVisor inherits the main session model — still a
+Without it, openvisor inherits the main session model — still a
 fresh-context second opinion, but not an escalation. The whole point is
 the capability gap between executor and judge.
 
@@ -81,13 +81,13 @@ of trusting the pick.
 
 ```text
 @openvisor review this plan before I build it
-@openvisor (provider/model-id) review this plan before I build it
-@openvisor (provider/model-id#high) why does this test keep failing?
+@openvisor tkh/mimo-v2.5:free review this plan before I build it
+@openvisor provider/model-id#high why does this test keep failing?
 ```
 
-`@openvisor` alone uses the model pinned in `agents/openvisor.md`. Adding
-`(provider/model-id)` right after the name orders that exact model for this
-one consult: the skill makes the main agent dispatch OpenVisor with that
+`@openvisor` alone uses the model pinned in `agents/openvisor.md`. Adding a
+model token right after the name orders that exact model for this
+one consult: the skill makes the main agent dispatch openvisor with that
 model override, strip the token from the packet, and report which model
 actually judged. If the named model is not connected, it stops and says so
 instead of silently substituting another model. `/openvisor <context>` and
@@ -98,12 +98,12 @@ Model only, no question, sets the advisor for the whole session — the
 `/advisor opus` move:
 
 ```text
-@openvisor glm/glm-5-3-flash-uncencored
+@openvisor tkh/mimo-v2.5:free
 ```
 
 ```text
-OpenVisor set to 9router/c.id/glm/glm-5-3-flash-uncencored
-Consults this session will be judged by this model. Name a model inline, @openvisor (provider/model-id) <question>, to override for one consult.
+openvisor set to tkh/mimo-v2.5:free
+Consults this session will be judged by this model. Name a model inline, @openvisor provider/model-id <question>, to override for one consult.
 ```
 
 Partial names resolve against your connected models; ambiguous names get
@@ -124,7 +124,7 @@ RLS as a blocker. If yours approves, pin a stronger model.
 
 ## How a consult works
 
-The skill makes the main agent send a self-contained packet — OpenVisor
+The skill makes the main agent send a self-contained packet — openvisor
 starts with fresh context and cannot see your conversation:
 
 ```text
@@ -144,13 +144,13 @@ executor's self-assessment entirely. After the consult, the main agent
 classifies every finding (contract misread / valid and actionable /
 valid trade-off / noise), applies or rebuts with evidence, and reports
 the decision. A `STOP` verdict is never silently ignored, a passing
-self-test does not refute a finding, and OpenVisor's approval never
+self-test does not refute a finding, and openvisor's approval never
 replaces running the real check.
 
 ## Honest limits
 
 - This is a prompt + subagent pattern, not a server tool. Unlike Claude
-  Code's `/advisor`, OpenVisor does not automatically receive your full
+  Code's `/advisor`, openvisor does not automatically receive your full
   transcript — verdict quality tracks packet quality and the pinned model.
 - The agent frontmatter follows OpenCode V2 (`permissions:` list). On
   OpenCode V1, swap that block for:
@@ -164,7 +164,7 @@ replaces running the real check.
 
 ## Prior art
 
-The executor/advisor pattern is not new, and OpenVisor does not claim
+The executor/advisor pattern is not new, and openvisor does not claim
 it. Studied and credited: Claude Code's `/advisor` and Anthropic's
 advisor-tool guidance (the pattern itself), RogerioTrani's
 coding-agent-advisor-skill (cross-agent single-skill version),
@@ -176,7 +176,7 @@ addyosmani's doubt-driven-development (anti-anchoring, reconcile
 taxonomy), second-opinion skills by jensvanbellen and brendanlong
 (blind briefing, consult lenses), and silviosotelo's OpenCode setup
 (planted-fault evals, model-picking criteria). Mechanisms were adopted
-and rewritten; no text was copied. OpenVisor's angle is the
+and rewritten; no text was copied. openvisor's angle is the
 OpenCode-native packaging: config-enforced read-only agent, per-call
 model naming, lenses, and slash commands in one small pack.
 

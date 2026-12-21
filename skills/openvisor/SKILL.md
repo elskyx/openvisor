@@ -5,34 +5,39 @@ license: LicenseRef-MITNC-1.0
 compatibility: opencode
 ---
 
-# OpenVisor escalation
+# openvisor escalation
 
 You are the main agent. You own execution: plan, build, verify, ship.
 The `openvisor` subagent owns judgment at decision points only. It is
 read-only and never edits; you apply or rebut every note it gives.
 
-## Calling OpenVisor by name and model
+## Calling openvisor by name and model
 
 The user can summon a consult directly, optionally naming the model and a
 lens:
 
 ```text
 @openvisor review this plan before I build it
-@openvisor (provider/model-id) review this plan before I build it
-@openvisor (provider/model-id#high) why does this test keep failing?
+@openvisor tkh/mimo-v2.5:free review this plan before I build it
+@openvisor tkh/mimo-v2.5:free
 @openvisor lens:premortem what kills this design in six months?
 ```
 
 - `@openvisor <question>` — dispatch the `openvisor` subagent with its
-  configured (pinned) model.
-- `@openvisor (<model>) <question>` — the parenthesised token is a model
-  order, not part of the question. Dispatch with that exact model as the
-  per-call override (`provider/model-id`, optional `#variant`), strip the
+  configured (pinned) model, or the session model if one was set.
+- `@openvisor <model> <question>` — a model token directly after the
+  name is a model order, not part of the question. No parentheses
+  needed; `@openvisor (provider/model-id) <question>` is also accepted.
+  A model token looks like `provider/model-id`, may carry a suffix such
+  as `:free`, and may carry a `#variant` (`provider/model-id#high`).
+  Dispatch with that exact model as the per-call override, strip the
   token from the packet, and state in your report which model actually
-  judged. A bare model name is fine only if it matches exactly one
-  connected model; if ambiguous, ask which provider instead of guessing.
-  Do not raise the reasoning variant (`#high`) beyond what the user asked
-  or their standing instructions allow.
+  judged. A bare model name without a provider is fine only if it
+  matches exactly one connected model; if ambiguous, ask which provider
+  instead of guessing. Do not raise the reasoning variant (`#high`)
+  beyond what the user asked or their standing instructions allow.
+- `@openvisor <model>` with nothing after it sets the session model;
+  see below.
 - If the named model is not connected, not available, or your subagent
   tool cannot set a per-call model, STOP and tell the user. Never silently
   substitute another model and present the verdict as if the named model
@@ -45,9 +50,10 @@ lens:
 
 ### Setting the advisor model (model only, no question)
 
-`@openvisor <model>` or `@openvisor (<model>)` with no question after it
-is not a consult. It sets the advisor model for the rest of the session,
-the way Claude Code's `/advisor opus` does. Handle it exactly like this:
+`@openvisor <model>` with no question after it — for example
+`@openvisor tkh/mimo-v2.5:free` — is not a consult. It sets the advisor
+model for the rest of the session, the way Claude Code's `/advisor opus`
+does. Handle it exactly like this:
 
 1. Resolve the name against connected models. Exact `provider/model-id`
    wins; a partial or bare name (`glm-5-3-flash-uncencored`, `opus`)
@@ -64,12 +70,12 @@ the way Claude Code's `/advisor opus` does. Handle it exactly like this:
    question, no consult spent from the budget:
 
 ```text
-OpenVisor set to 9router/c.id/glm/glm-5-3-flash-uncencored
-Consults this session will be judged by this model. Name a model inline, @openvisor (provider/model-id) <question>, to override for one consult.
+openvisor set to tkh/mimo-v2.5:free
+Consults this session will be judged by this model. Name a model inline, @openvisor provider/model-id <question>, to override for one consult.
 ```
 
    `@openvisor` alone, with neither model nor question, reports the
-   current setting in the same shape: `OpenVisor is set to <model>`
+   current setting in the same shape: `openvisor is set to <model>`
    (or `the pinned model in agents/openvisor.md` when nothing was set
    this session). `@openvisor default` clears the session setting back
    to the pinned model.
