@@ -1,13 +1,13 @@
 ---
 description: Read-only openvisor for hard decisions. Consult before committing to an approach on risky or multi-step work, after two failed fix attempts, when results contradict each other, or before declaring a task done. Avoid for first fix attempts, trivia, and questions the code already read answers. Returns a verdict, evidence-backed findings, and the smallest next step. Never edits files.
 mode: subagent
-# Pin the strongest model you actually have access to, then uncomment.
-# Format: provider/model-id or provider/model-id#variant
-# Without this line the openvisor inherits the main session model: still a
+# Pin the strongest model you have in opencode.json, not here, because
+# updates overwrite this file:
+#   "agents": { "openvisor": { "model": "provider/model-id#high" } }
+# Without a pin the openvisor inherits the main session model: still a
 # fresh-context second opinion, but not a stronger-model escalation.
 # Pick by coding strength, cost per request (consults are short, so an
 # expensive model is affordable), long-context recall, and reliability.
-# model: provider/model-id#high
 temperature: 0.1
 # Allowlist: "*" denies every tool, MCP and web included, then reading the
 # project is allowed back.

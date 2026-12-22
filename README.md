@@ -70,13 +70,23 @@ npx skills add elskyx/openvisor --skill openvisor
 
 ```powershell
 # Windows PowerShell
-git clone https://github.com/elskyx/openvisor; cd openvisor; .\install.ps1
+git clone https://github.com/elskyx/openvisor; cd openvisor
+$dest = "$HOME\.config\opencode"
+New-Item -ItemType Directory -Force "$dest\agents", "$dest\commands", "$dest\skills" | Out-Null
+Copy-Item agents\*.md "$dest\agents" -Force
+Copy-Item commands\*.md "$dest\commands" -Force
+Copy-Item skills\openvisor "$dest\skills" -Recurse -Force
 ```
 
 ```bash
 # macOS / Linux
-git clone https://github.com/elskyx/openvisor && cd openvisor && ./install.sh
+git clone https://github.com/elskyx/openvisor && cd openvisor && bash install.sh
 ```
+
+Windows blocks `.ps1` files by default, so the lines above copy the files
+directly. `.\install.ps1` does the same where scripts are allowed. To
+update, pull and install again: the agent file is overwritten, your
+`opencode.json` is not touched.
 
 Per-project instead of global: copy `agents/`, `skills/`, and `commands/`
 into your project's `.opencode/` directory. No dependencies, no extra API
@@ -85,11 +95,15 @@ OpenCode.
 
 ### The one required step: pin your strongest model
 
-Open `~/.config/opencode/agents/openvisor.md`, uncomment the `model:`
-line, set the strongest model you have:
+Add this to `~/.config/opencode/opencode.json` (or `opencode.jsonc`) with
+the strongest model you have. `#high` is an optional variant:
 
-```yaml
-model: provider/model-id#high
+```json
+{
+  "agents": {
+    "openvisor": { "model": "provider/model-id#high" }
+  }
+}
 ```
 
 Without it, openvisor inherits the main session model — still a
@@ -124,8 +138,8 @@ Model tokens are recognised by shape (`provider/model-id`, optional
 your connected models, ambiguous names get listed back for you to pick,
 and an unavailable model stops the consult instead of silently
 substituting another one. Setting the model spends no budget and asks for
-no question. Say "pin it" and the model is written into
-`agents/openvisor.md` permanently.
+no question. Say "pin it" and the model is written into your
+`opencode.json` permanently.
 
 ## How a consult works
 
@@ -215,8 +229,8 @@ prompts that should and should not trigger a consult.
   deprecated. Keep V2-only keys (`permissions`, `request`, `system`,
   `disabled`) out of that file, or V2 ignores the block.
 - Read-only also means no web, no skills, and no files outside the
-  project. `.env` files cannot be opened, but `grep` is not filtered by
-  path, so do not treat openvisor as a secrets boundary.
+  project. `.env` files cannot be opened, but `grep` can still return
+  lines from them, so do not treat openvisor as a secrets boundary.
 
 ## Prior art
 

@@ -39,9 +39,9 @@ give up and do not role-play the advisor: create it. Fetch
 `agents/openvisor.md` and `commands/openvisor.md` +
 `commands/advisor.md` from https://github.com/elskyx/openvisor into
 `~/.config/opencode/agents/` and `~/.config/opencode/commands/`
-(or tell the user to clone the repo and run `install.ps1` /
-`install.sh`), then retry the consult once. Announce the bootstrap in
-one line; it is setup, not a consult, and spends no budget.
+(or point the user to the full-pack install in the README), then retry
+the consult once. Announce the bootstrap in one line; it is setup, not a
+consult, and spends no budget.
 
 ## Calling openvisor by name and model
 
@@ -111,13 +111,16 @@ Consults this session will be judged by this model. Name a model inline, @openvi
 
    `@openvisor` alone, with neither model nor question, reports the
    current setting in the same shape: `openvisor is set to <model>`
-   (or `the pinned model in agents/openvisor.md` when nothing was set
-   this session). `@openvisor default` clears the session setting back
+   (or `the pinned model in opencode.json` when nothing was set this
+   session). `@openvisor default` clears the session setting back
    to the pinned model.
 4. Session setting is not persistence. If the user says "pin it" or
-   "selalu pakai ini", edit the `model:` line in
-   `~/.config/opencode/agents/openvisor.md` to the resolved model and
-   confirm that instead.
+   "selalu pakai ini", set `agents.openvisor.model` to the resolved
+   model in `~/.config/opencode/opencode.json` (or `opencode.jsonc`,
+   whichever exists), leave the rest of that file alone, and confirm
+   that instead. Do not pin in `agents/openvisor.md`: updates overwrite
+   that file. If an older version left a `model:` line there, remove it,
+   because it wins over `opencode.json`.
 
 ## Orient first, then consult
 
