@@ -96,7 +96,8 @@ OpenCode.
 ### The one required step: pin your strongest model
 
 Add this to `~/.config/opencode/opencode.json` (or `opencode.jsonc`) with
-the strongest model you have. `#high` is an optional variant:
+the strongest model you have. Include the provider: OpenCode ignores a pin
+without one and shows no error. `#high` is an optional variant:
 
 ```json
 {
@@ -134,12 +135,62 @@ Consults this session will be judged by this model. Name a model inline,
 ```
 
 Model tokens are recognised by shape (`provider/model-id`, optional
-`:free`-style suffix, optional `#variant`); partial names resolve against
-your connected models, ambiguous names get listed back for you to pick,
-and an unavailable model stops the consult instead of silently
-substituting another one. Setting the model spends no budget and asks for
-no question. Say "pin it" and the model is written into your
-`opencode.json` permanently.
+`:free`-style suffix, optional `#variant`). An unavailable model stops the
+consult instead of silently substituting another one. Setting the model
+spends no budget and asks for no question. Say "pin it" and the model is
+written into your `opencode.json` permanently.
+
+Naming a model needs OpenCode V2. V1 has no per-call model, so only the
+pin works there.
+
+## Same model, several providers
+
+The same model name at two providers can mean a different version, price,
+context limit, or data policy. openvisor treats each `provider/model-id` as
+its own choice. A full name is used as given. A loose name that matches
+more than one is listed for you to pick, and the pick holds for the
+session:
+
+```text
+1. provider-a/deepseek-v4.1-flash        $0.15 / $0.60   1M context
+2. provider-b/deepseek-v4.1-flash-free   free            200K context
+```
+
+**Free and paid.** openvisor asks before moving in either direction. Free
+to paid costs money. Paid to free can send your code to an endpoint that
+trains on it, so check the provider's policy first. Free tiers also have
+request limits, and one consult takes at least five requests: four by the
+main agent and one or more by openvisor.
+
+**When a provider fails:**
+
+| Failure | What happens |
+| --- | --- |
+| Rate limit, server error, timeout | OpenCode retries by itself, then openvisor offers another provider |
+| Bad key, no credit | No retry; it says what to fix |
+| Empty or malformed reply | One more try, then reported as failed |
+| No reply at all | The main agent cannot notice. Interrupt the subagent (`ctrl+d` in the TUI's subagent list) |
+
+To use a standby without being asked, approve it once by its full name, in
+the chat or in your `AGENTS.md`. A router such as OpenRouter may switch
+hosts by itself; its `allow_fallbacks` option is on by default.
+
+**Speed.** Almost all of a consult is the model thinking, so a faster
+provider or a lower variant (`#high` instead of max) helps most. By default
+OpenCode V2 waits up to 15 minutes for the next piece of an answer and
+retries timeouts three times, so a stalled provider can hold a consult for
+about an hour. Shorten that in `opencode.json` (milliseconds):
+
+```json
+{
+  "providers": {
+    "your-provider": { "settings": { "chunkTimeout": 180000 } }
+  }
+}
+```
+
+This applies to everything you run on that provider. Too low a value cuts
+off models that think in silence.
 
 ## How a consult works
 
@@ -180,8 +231,8 @@ Rules that keep it honest:
   / trade-off / noise) and rejected only on empirical failure or
   primary-source contradiction. A passing self-test does not refute a
   finding; it may not test what the advisor flagged.
-- **Failure honesty.** An empty or apologetic reply is a failed consult,
-  never "no findings". Same-model consults are labelled
+- **Failure honesty.** An empty, malformed, or apologetic reply is a
+  failed consult, never "no findings". Same-model consults are labelled
   `[SAME-MODEL: openvisor]`; no subagent at all is
   `[DEGRADED: openvisor]`. Nobody role-plays the advisor.
 - **STOP is never silent.** Fix the blocker or surface it to the user as

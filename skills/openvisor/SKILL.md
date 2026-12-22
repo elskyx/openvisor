@@ -22,7 +22,8 @@ read-only and never edits; you apply or rebut every note it gives.
    secrets, sole-reviewer line included.
 4. Dispatch the `openvisor` subagent (pinned or session model), then
    stop: change nothing until the verdict arrives. Budget: 3 consults
-   per task, mid-run slot reserved for reconcile.
+   per task, mid-run slot reserved for reconcile. Never change the
+   provider, model, or price tier without the user's yes.
 5. Classify findings: contract misread / actionable / trade-off / noise.
    Apply or rebut with evidence. STOP is never silently ignored.
 6. Verify yourself with the real check. Report the decision in one
@@ -64,10 +65,9 @@ lens:
   as `:free`, and may carry a `#variant` (`provider/model-id#high`).
   Dispatch with that exact model as the per-call override, strip the
   token from the packet, and state in your report which model actually
-  judged. A bare model name without a provider is fine only if it
-  matches exactly one connected model; if ambiguous, ask which provider
-  instead of guessing. Do not raise the reasoning variant (`#high`)
-  beyond what the user asked or their standing instructions allow.
+  judged. A loose name is resolved first; see "Resolving a model name".
+  Do not raise the reasoning variant (`#high`) beyond what the user
+  asked or their standing instructions allow.
 - `@openvisor <model>` with nothing after it sets the session model;
   see below.
 - If the named model is not connected, not available, or your subagent
@@ -83,6 +83,33 @@ lens:
   a slash command. They run in this session: you build the packet and
   dispatch, so the session model applies to them too.
 
+### Resolving a model name
+
+The same model at two providers is two different choices: version, price,
+context limit, and data policy can all differ. So is a `fast`, `free`,
+dated, or uncensored variant of it.
+
+Look names up with the `opencode.models` tool on OpenCode V2, or
+`opencode models` in the shell. Search by the distinctive words
+(`deepseek flash`), across all providers and not just your own, because
+providers spell the same model differently.
+
+1. An exact connected `provider/model-id` wins.
+2. Otherwise compare names ignoring case and punctuation. The version has
+   to match: 4 is not 4.1.
+3. One match: use it and state the full name. If that match is a variant
+   the user did not name, ask first.
+4. Several matches: reuse the user's earlier pick for that name in this
+   session. Without one, list at most 5 and ask, one per line: full name,
+   input/output price per million tokens, context limit.
+
+Call a model free only when its id or the provider says so. A price of 0
+or no price can also mean a subscription plan or missing data: write
+"price unknown".
+
+OpenCode V1 cannot set a model per call, so only the pin works there. Say
+so instead of dispatching with another model.
+
 ### Setting the advisor model (model only, no question)
 
 `@openvisor <model>` with no question after it — for example
@@ -90,12 +117,8 @@ lens:
 model for the rest of the session, the way Claude Code's `/advisor opus`
 does. Handle it exactly like this:
 
-1. Resolve the name against connected models. Exact `provider/model-id`
-   wins; a partial or bare name (`glm-5-3-flash-uncencored`, `opus`)
-   resolves if it matches exactly one connected model — search the model
-   list by its distinctive parts before declaring it missing. If several
-   match, list them and ask which one. If none match, say so in one line
-   and keep the previous setting.
+1. Resolve the name as above. If none match, say so in one line and keep
+   the previous setting.
 2. Remember the resolved model as the session advisor model. Every later
    consult in this session — automatic triggers, `/openvisor`, and bare
    `@openvisor <question>` — dispatches with it, until the user sets
@@ -118,7 +141,8 @@ Consults this session will be judged by this model. Name a model inline, @openvi
    "selalu pakai ini", set `agents.openvisor.model` to the resolved
    model in `~/.config/opencode/opencode.json` (or `opencode.jsonc`,
    whichever exists), leave the rest of that file alone, and confirm
-   that instead. Do not pin in `agents/openvisor.md`: updates overwrite
+   that instead. Write the full `provider/model-id`: OpenCode ignores a
+   pin without a provider and does not report it. Do not pin in `agents/openvisor.md`: updates overwrite
    that file. If an older version left a `model:` line there, remove it,
    because it wins over `opencode.json`.
 
@@ -236,7 +260,8 @@ Packet rules:
   history, and command output (it has no shell), PR/issue text,
   acceptance criteria that exist only in conversation, external docs,
   and files outside the project. For a large diff, paste the risky hunks
-  and list the other files by path.
+  and list the other files by path. Ask it to read the listed files in
+  one batch, because every extra round is another wait on the model.
 - **No secrets, ever.** No API keys, tokens, passwords, or private keys
   in a packet. Name where a secret is stored, not its value.
 - **Recursion guard.** The packet must state the openvisor is the sole
@@ -258,8 +283,12 @@ a `<background-result kind="subagent">` message. Until it arrives:
 
 - Make no state-changing tool call: no edits, migrations, or commits.
 - Do not declare anything done.
-- Tell the user in one line what you sent for review, then end your
-  turn. OpenCode wakes you when the verdict lands.
+- Tell the user what you sent for review, the full `provider/model-id`,
+  and that they can interrupt the subagent if it hangs. Then end your
+  turn. OpenCode wakes you when the verdict lands. If the provider hangs,
+  nothing wakes you, so this line is the user's only cue.
+- If the openvisor uses the same provider as you, add that one outage or
+  rate limit would stop you both. Once per session is enough.
 
 The tool's own hint to keep working on non-overlapping tasks does not
 apply here: whatever builds on the decision under review overlaps with
@@ -285,8 +314,10 @@ advisor flagged. Anti-theater check: if two consults produced
 substantive findings and you classified zero as actionable, you are
 validating, not doubting — escalate to the user.
 
-Report to the user in one short list: which notes you applied, which you
-rejected and why, and whether the advisor changed the approach. Report
+Report to the user in one short list: which `provider/model-id` judged,
+which notes you applied, which you rejected and why, and whether the
+advisor changed the approach. Behind a router such as OpenRouter you know
+the model you asked for, not the host that answered; say so if it matters. Report
 the decision, not the advice; do not paste the consult wholesale. Never
 silently ignore a STOP verdict: fix the blocker or surface it to the
 user as the decision. The openvisor's approval is not verification —
@@ -301,18 +332,37 @@ common failure. State how many sites you checked.
 
 ## Failure honesty and degraded mode
 
-An empty reply, an auth error, or an apology instead of a verdict is a
-failed consult, never "no findings". Report the failure as-is; never
-fabricate or paraphrase a review that did not run, and never role-play
-an advisor yourself.
+An empty reply, an error, or an apology instead of a verdict is a failed
+consult, never "no findings". So is a reply with no verdict line, with
+raw tool-call markup, or with claims about files and no `file:line`
+evidence. Judge the text, not the status: OpenCode marks an empty reply
+`state="completed"`. Report the failure as-is; never fabricate or
+paraphrase a review that did not run, and never role-play an advisor
+yourself.
 
-Fallback hierarchy, announced, never silent:
+| Failure | Do this |
+| --- | --- |
+| Empty or malformed reply | Dispatch once more, same model |
+| Rate limit, server error, timeout | Do not repeat, OpenCode already retried. Offer another provider |
+| Bad key, no credit, quota used up | Do not repeat. Say what to fix. Offer another provider |
+| Cancelled | Stop and ask |
 
-1. Pinned model unavailable → another connected strong model, named.
-2. Only the executor's own model → same-model consult, labelled
-   `[SAME-MODEL: openvisor]`. Fresh context still catches what you have
-   stopped seeing, but blind spots are shared; say so.
-3. No subagent at all → label the step `[DEGRADED: openvisor]`, do one
+A failed consult spends no budget, but allow only one extra dispatch per
+consult. Never dispatch again while the first one may still be running.
+
+**Changing provider, model, or price needs a yes**, even for the same
+model name, and for a pin as much as for a named model. Free to paid
+starts charging the user. Paid to free can send their code to an endpoint
+that trains on it. Only a standby the user already approved by its full
+name may be used without asking; announce it.
+
+If the user declines, or nobody is there to answer:
+
+1. Consult on your own model, labelled `[SAME-MODEL: openvisor]`. Fresh
+   context still catches what you have stopped seeing, but blind spots
+   are shared; say so. Use the label whenever both run the same model,
+   also when it comes from another provider.
+2. No subagent at all → label the step `[DEGRADED: openvisor]`, do one
    explicit self-review pass against the criteria, and continue. Do not
    present self-review as a consult, and do not let a missing openvisor
    stall routine work.
