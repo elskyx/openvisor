@@ -54,7 +54,7 @@ openvisor set to tkh/mimo-v2.5:free
 | --- | --- | --- |
 | **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Everything except `read`, `glob`, and `grep` is denied **in config**, MCP tools included, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
 | **Skill** | [`skills/openvisor/SKILL.md`](skills/openvisor/SKILL.md) | Teaches the main agent *when* to consult: risk-based triggers, orient-first, the 3-consult budget, lenses, the anti-anchoring packet, finding classification. Procedure card up top for weaker models. |
-| **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. No argument: picks the subject from your current plan, else the working tree. |
+| **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. They run in your session, so the main agent builds the packet from the conversation. No argument: picks the subject from your current plan, else the working tree. |
 | **Evals** | [`evals/`](evals/) | Trigger near-miss cases + a planted-fault packet to test whether your pinned model actually catches problems. |
 
 ## Install
@@ -110,7 +110,7 @@ instead of trusting the pick.
 | `@openvisor` | Report the current setting |
 | `@openvisor default` | Clear back to the pinned model |
 | `@openvisor lens:premortem what kills this design?` | Consult through a [lens](#lenses) |
-| `/openvisor <context>` · `/advisor <context>` | Slash-command consult, pinned model |
+| `/openvisor <context>` · `/advisor <context>` | Slash-command consult; the session model if you set one, else the pinned model |
 
 ```text
 > @openvisor tkh/mimo-v2.5:free
@@ -146,7 +146,7 @@ The packet is built not to anchor the judge:
 TYPE: plan-review | stuck | contradiction | structural | completion
 GOAL: <deliverable in one line>
 SUCCESS CRITERIA: <3-5 checkable items>
-ARTIFACT: <plan as a plan, or diff as base..head SHAs / files changed>
+ARTIFACT: <plan as a plan, or the diff itself plus files changed>
 TRIED / RULED OUT: <attempts and dead ends, so they are not re-suggested>
 EVIDENCE: <commands run, exit codes, real output, failures included>
 QUESTION: <the one decision to judge>
@@ -155,6 +155,9 @@ LENGTH: <answer budget; advice is billed at the strong model's rate>
 
 Rules that keep it honest:
 
+- **The verdict is a gate.** The main agent stops after dispatching and
+  changes nothing until the verdict arrives. OpenCode V2 runs subagents in
+  the background, so the skill has to say so.
 - **Blind completion.** The before-done consult omits the executor's
   self-assessment. Goal, criteria, diff, evidence — judged cold.
 - **Evidence standard.** Fresh output only: full command, exit code,

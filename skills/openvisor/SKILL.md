@@ -20,8 +20,9 @@ read-only and never edits; you apply or rebut every note it gives.
 3. Build the packet: type, goal, criteria, artifact, tried/ruled out,
    fresh evidence, one question, length budget. No anchoring, no
    secrets, sole-reviewer line included.
-4. Dispatch the `openvisor` subagent (pinned or session model). Budget:
-   3 consults per task, mid-run slot reserved for reconcile.
+4. Dispatch the `openvisor` subagent (pinned or session model), then
+   stop: change nothing until the verdict arrives. Budget: 3 consults
+   per task, mid-run slot reserved for reconcile.
 5. Classify findings: contract misread / actionable / trade-off / noise.
    Apply or rebut with evidence. STOP is never silently ignored.
 6. Verify yourself with the real check. Report the decision in one
@@ -78,6 +79,9 @@ lens:
 - A user-summoned consult still uses the packet format and budget rules
   below. Build the packet from the current task context; do not forward
   the raw question alone when you hold the goal, criteria, and evidence.
+- `/openvisor <context>` and `/advisor <context>` are the same summons as
+  a slash command. They run in this session: you build the packet and
+  dispatch, so the session model applies to them too.
 
 ### Setting the advisor model (model only, no question)
 
@@ -189,7 +193,8 @@ is the wrong one:
 - `problem-frame` — challenge the problem statement itself. When every
   solution feels forced.
 - `change-analyst` — what changed recently (git history, deps, data)?
-  For sudden symptoms in code that used to work.
+  For sudden symptoms in code that used to work. Paste the relevant log
+  and diff; the openvisor cannot run git.
 
 One lens per consult. A lens consult still returns the standard verdict
 format, judged through that lens.
@@ -204,7 +209,7 @@ TYPE: plan-review | stuck | contradiction | structural | completion
 LENS: <only if named>
 GOAL: <deliverable in one line>
 SUCCESS CRITERIA: <3-5 checkable items>
-ARTIFACT: <plan as a plan, or diff as base..head SHAs / files changed>
+ARTIFACT: <plan as a plan, or the diff itself plus files changed>
 TRIED / RULED OUT: <attempts and dead ends, so they are not re-suggested>
 EVIDENCE: <commands run, exit codes, real output, failures included>
 QUESTION: <the one decision you need judged>
@@ -224,8 +229,11 @@ Packet rules:
   grepping a README proves nothing. Never paste expected results as if
   they happened, and never omit a failure that bears on the question.
 - **Point, don't paste.** Give file paths and line ranges; the openvisor
-  reads them itself. Paste only what it cannot reach: PR/issue text,
-  acceptance criteria that exist only in conversation, external docs.
+  reads them itself. Paste only what it cannot reach: diffs, commit
+  history, and command output (it has no shell), PR/issue text,
+  acceptance criteria that exist only in conversation, external docs,
+  and files outside the project. For a large diff, paste the risky hunks
+  and list the other files by path.
 - **No secrets, ever.** No API keys, tokens, passwords, or private keys
   in a packet. Name where a secret is stored, not its value.
 - **Recursion guard.** The packet must state the openvisor is the sole
@@ -238,6 +246,22 @@ criteria include "never double-charge", artifact is the retry plan,
 tried/ruled-out notes the queue library already rejected, question "does
 this retry design violate the no-double-charge criterion?" — the answer
 you want is a verdict on idempotence, not a tutorial on retries.
+
+## Dispatch, then wait
+
+A consult is a gate. On OpenCode V2 the subagent tool returns at once
+with a session ID, which is not the verdict. The verdict comes later, as
+a `<background-result kind="subagent">` message. Until it arrives:
+
+- Make no state-changing tool call: no edits, migrations, or commits.
+- Do not declare anything done.
+- Tell the user in one line what you sent for review, then end your
+  turn. OpenCode wakes you when the verdict lands.
+
+The tool's own hint to keep working on non-overlapping tasks does not
+apply here: whatever builds on the decision under review overlaps with
+it. If your version returns the verdict directly from the tool call,
+carry on from there.
 
 ## After the consult
 
