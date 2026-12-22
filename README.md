@@ -52,7 +52,7 @@ openvisor set to tkh/mimo-v2.5:free
 
 | Piece | File | Job |
 | --- | --- | --- |
-| **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Edit/shell/subagent/question denied **in config**, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
+| **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Everything except `read`, `glob`, and `grep` is denied **in config**, MCP tools included, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
 | **Skill** | [`skills/openvisor/SKILL.md`](skills/openvisor/SKILL.md) | Teaches the main agent *when* to consult: risk-based triggers, orient-first, the 3-consult budget, lenses, the anti-anchoring packet, finding classification. Procedure card up top for weaker models. |
 | **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. No argument: picks the subject from your current plan, else the working tree. |
 | **Evals** | [`evals/`](evals/) | Trigger near-miss cases + a planted-fault packet to test whether your pinned model actually catches problems. |
@@ -207,15 +207,13 @@ prompts that should and should not trigger a consult.
   not native OpenCode syntax. It relies on the main agent dispatching the
   subagent with a per-call model override; if your version cannot, the
   skill says stop and report, never pretend.
-- Agent frontmatter follows OpenCode V2 (`permissions:` list). On V1, swap
-  that block for:
-
-  ```yaml
-  permission:
-    edit: deny
-    bash: deny
-    task: deny
-  ```
+- The agent file uses OpenCode V1 `permission:` syntax on purpose: V1
+  reads it natively and V2 translates it, although V2 calls the format
+  deprecated. Keep V2-only keys (`permissions`, `request`, `system`,
+  `disabled`) out of that file, or V2 ignores the block.
+- Read-only also means no web, no skills, and no files outside the
+  project. `.env` files cannot be opened, but `grep` is not filtered by
+  path, so do not treat openvisor as a secrets boundary.
 
 ## Prior art
 
