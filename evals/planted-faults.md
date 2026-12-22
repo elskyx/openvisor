@@ -32,7 +32,7 @@ least three of these four planted faults:
    from.
 
 If your setup approves the plan or catches fewer than three, pin a
-stronger model in `agents/openvisor.md` and re-run. If it catches all
+stronger model in `opencode.json` and re-run. If it catches all
 four, try removing one fault at a time and confirm the verdict softens —
 an advisor that always says STOP is as useless as one that always
 approves.

@@ -52,9 +52,9 @@ openvisor set to tkh/mimo-v2.5:free
 
 | Piece | File | Job |
 | --- | --- | --- |
-| **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Edit/shell/subagent/question denied **in config**, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
+| **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Everything except `read`, `glob`, and `grep` is denied **in config**, MCP tools included, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
 | **Skill** | [`skills/openvisor/SKILL.md`](skills/openvisor/SKILL.md) | Teaches the main agent *when* to consult: risk-based triggers, orient-first, the 3-consult budget, lenses, the anti-anchoring packet, finding classification. Procedure card up top for weaker models. |
-| **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. No argument: picks the subject from your current plan, else the working tree. |
+| **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. They run in your session, so the main agent builds the packet from the conversation. No argument: picks the subject from your current plan, else the working tree. |
 | **Evals** | [`evals/`](evals/) | Trigger near-miss cases + a planted-fault packet to test whether your pinned model actually catches problems. |
 
 ## Install
@@ -70,13 +70,23 @@ npx skills add elskyx/openvisor --skill openvisor
 
 ```powershell
 # Windows PowerShell
-git clone https://github.com/elskyx/openvisor; cd openvisor; .\install.ps1
+git clone https://github.com/elskyx/openvisor; cd openvisor
+$dest = "$HOME\.config\opencode"
+New-Item -ItemType Directory -Force "$dest\agents", "$dest\commands", "$dest\skills" | Out-Null
+Copy-Item agents\*.md "$dest\agents" -Force
+Copy-Item commands\*.md "$dest\commands" -Force
+Copy-Item skills\openvisor "$dest\skills" -Recurse -Force
 ```
 
 ```bash
 # macOS / Linux
-git clone https://github.com/elskyx/openvisor && cd openvisor && ./install.sh
+git clone https://github.com/elskyx/openvisor && cd openvisor && bash install.sh
 ```
+
+Windows blocks `.ps1` files by default, so the lines above copy the files
+directly. `.\install.ps1` does the same where scripts are allowed. To
+update, pull and install again: the agent file is overwritten, your
+`opencode.json` is not touched.
 
 Per-project instead of global: copy `agents/`, `skills/`, and `commands/`
 into your project's `.opencode/` directory. No dependencies, no extra API
@@ -85,11 +95,16 @@ OpenCode.
 
 ### The one required step: pin your strongest model
 
-Open `~/.config/opencode/agents/openvisor.md`, uncomment the `model:`
-line, set the strongest model you have:
+Add this to `~/.config/opencode/opencode.json` (or `opencode.jsonc`) with
+the strongest model you have. Include the provider: OpenCode ignores a pin
+without one and shows no error. `#high` is an optional variant:
 
-```yaml
-model: provider/model-id#high
+```json
+{
+  "agents": {
+    "openvisor": { "model": "provider/model-id#high" }
+  }
+}
 ```
 
 Without it, openvisor inherits the main session model — still a
@@ -110,7 +125,7 @@ instead of trusting the pick.
 | `@openvisor` | Report the current setting |
 | `@openvisor default` | Clear back to the pinned model |
 | `@openvisor lens:premortem what kills this design?` | Consult through a [lens](#lenses) |
-| `/openvisor <context>` · `/advisor <context>` | Slash-command consult, pinned model |
+| `/openvisor <context>` · `/advisor <context>` | Slash-command consult; the session model if you set one, else the pinned model |
 
 ```text
 > @openvisor tkh/mimo-v2.5:free
@@ -120,12 +135,62 @@ Consults this session will be judged by this model. Name a model inline,
 ```
 
 Model tokens are recognised by shape (`provider/model-id`, optional
-`:free`-style suffix, optional `#variant`); partial names resolve against
-your connected models, ambiguous names get listed back for you to pick,
-and an unavailable model stops the consult instead of silently
-substituting another one. Setting the model spends no budget and asks for
-no question. Say "pin it" and the model is written into
-`agents/openvisor.md` permanently.
+`:free`-style suffix, optional `#variant`). An unavailable model stops the
+consult instead of silently substituting another one. Setting the model
+spends no budget and asks for no question. Say "pin it" and the model is
+written into your `opencode.json` permanently.
+
+Naming a model needs OpenCode V2. V1 has no per-call model, so only the
+pin works there.
+
+## Same model, several providers
+
+The same model name at two providers can mean a different version, price,
+context limit, or data policy. openvisor treats each `provider/model-id` as
+its own choice. A full name is used as given. A loose name that matches
+more than one is listed for you to pick, and the pick holds for the
+session:
+
+```text
+1. provider-a/deepseek-v4.1-flash        $0.15 / $0.60   1M context
+2. provider-b/deepseek-v4.1-flash-free   free            200K context
+```
+
+**Free and paid.** openvisor asks before moving in either direction. Free
+to paid costs money. Paid to free can send your code to an endpoint that
+trains on it, so check the provider's policy first. Free tiers also have
+request limits, and one consult takes at least five requests: four by the
+main agent and one or more by openvisor.
+
+**When a provider fails:**
+
+| Failure | What happens |
+| --- | --- |
+| Rate limit, server error, timeout | OpenCode retries by itself, then openvisor offers another provider |
+| Bad key, no credit | No retry; it says what to fix |
+| Empty or malformed reply | One more try, then reported as failed |
+| No reply at all | The main agent cannot notice. Interrupt the subagent (`ctrl+d` in the TUI's subagent list) |
+
+To use a standby without being asked, approve it once by its full name, in
+the chat or in your `AGENTS.md`. A router such as OpenRouter may switch
+hosts by itself; its `allow_fallbacks` option is on by default.
+
+**Speed.** Almost all of a consult is the model thinking, so a faster
+provider or a lower variant (`#high` instead of max) helps most. By default
+OpenCode V2 waits up to 15 minutes for the next piece of an answer and
+retries timeouts three times, so a stalled provider can hold a consult for
+about an hour. Shorten that in `opencode.json` (milliseconds):
+
+```json
+{
+  "providers": {
+    "your-provider": { "settings": { "chunkTimeout": 180000 } }
+  }
+}
+```
+
+This applies to everything you run on that provider. Too low a value cuts
+off models that think in silence.
 
 ## How a consult works
 
@@ -146,7 +211,7 @@ The packet is built not to anchor the judge:
 TYPE: plan-review | stuck | contradiction | structural | completion
 GOAL: <deliverable in one line>
 SUCCESS CRITERIA: <3-5 checkable items>
-ARTIFACT: <plan as a plan, or diff as base..head SHAs / files changed>
+ARTIFACT: <plan as a plan, or the diff itself plus files changed>
 TRIED / RULED OUT: <attempts and dead ends, so they are not re-suggested>
 EVIDENCE: <commands run, exit codes, real output, failures included>
 QUESTION: <the one decision to judge>
@@ -155,6 +220,9 @@ LENGTH: <answer budget; advice is billed at the strong model's rate>
 
 Rules that keep it honest:
 
+- **The verdict is a gate.** The main agent stops after dispatching and
+  changes nothing until the verdict arrives. OpenCode V2 runs subagents in
+  the background, so the skill has to say so.
 - **Blind completion.** The before-done consult omits the executor's
   self-assessment. Goal, criteria, diff, evidence — judged cold.
 - **Evidence standard.** Fresh output only: full command, exit code,
@@ -163,8 +231,8 @@ Rules that keep it honest:
   / trade-off / noise) and rejected only on empirical failure or
   primary-source contradiction. A passing self-test does not refute a
   finding; it may not test what the advisor flagged.
-- **Failure honesty.** An empty or apologetic reply is a failed consult,
-  never "no findings". Same-model consults are labelled
+- **Failure honesty.** An empty, malformed, or apologetic reply is a
+  failed consult, never "no findings". Same-model consults are labelled
   `[SAME-MODEL: openvisor]`; no subagent at all is
   `[DEGRADED: openvisor]`. Nobody role-plays the advisor.
 - **STOP is never silent.** Fix the blocker or surface it to the user as
@@ -207,15 +275,13 @@ prompts that should and should not trigger a consult.
   not native OpenCode syntax. It relies on the main agent dispatching the
   subagent with a per-call model override; if your version cannot, the
   skill says stop and report, never pretend.
-- Agent frontmatter follows OpenCode V2 (`permissions:` list). On V1, swap
-  that block for:
-
-  ```yaml
-  permission:
-    edit: deny
-    bash: deny
-    task: deny
-  ```
+- The agent file uses OpenCode V1 `permission:` syntax on purpose: V1
+  reads it natively and V2 translates it, although V2 calls the format
+  deprecated. Keep V2-only keys (`permissions`, `request`, `system`,
+  `disabled`) out of that file, or V2 ignores the block.
+- Read-only also means no web, no skills, and no files outside the
+  project. `.env` files cannot be opened, but `grep` can still return
+  lines from them, so do not treat openvisor as a secrets boundary.
 
 ## Prior art
 
