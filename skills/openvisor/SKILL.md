@@ -21,7 +21,8 @@ read-only and never edits; you apply or rebut every note it gives.
    fresh evidence, one question, length budget. No anchoring, no
    secrets, sole-reviewer line included.
 4. Dispatch the `openvisor` subagent (pinned or session model). Budget:
-   3 consults per task, mid-run slot reserved for reconcile.
+   3 consults per task; the third is reserved for the blind completion
+   check and is never spent early (see Budget).
 5. Classify findings: contract misread / actionable / trade-off / noise.
    Apply or rebut with evidence. STOP is never silently ignored.
 6. Verify yourself with the real check. Report the decision in one
@@ -156,7 +157,9 @@ follows an existing pattern in the codebase.
 Executor-strength calibration: these mandatory triggers assume you are
 the weaker model. If you are already running the strongest model
 available, plan + completion consults are enough; mid-run consults only
-on contradiction or structural change.
+on contradiction or structural change. Calibration drops discretionary
+mid-run consults only — plan review and the completion check stay
+mandatory at every executor strength, unless the user waives them.
 
 Rationalizations that mean "consult anyway": "it's simple" (then the
 verdict is cheap), "I'm confident" (confidence is what anchoring feels
@@ -165,15 +168,40 @@ approach), "no time" (a STOP now beats a rebuild later).
 
 ## Budget
 
-Maximum 3 consults per task: plan, one mid-run escalation, completion.
-State the budget when you frame the task. Reserve the mid-run slot: if
-advisor advice and your primary-source evidence collide, that slot buys
-one reconcile consult naming the conflict and asking which constraint
-breaks the tie — never silently switch or silently ignore. A re-consult
-on the same decision needs a changed artifact plus new evidence; asking
-again unchanged is stalling. If findings come back trivial-only, the
-loop is done. If the budget runs out, stop and report what another
-consult would cost and why, instead of silently spending past it.
+Maximum 3 consults per task. Treat 3 as a starting hypothesis, not a
+proven optimum — `evals/consult-cap.md` is the protocol for comparing
+0, 1, and 3 on the same tasks before tuning it.
+
+Slot allocation, in order:
+
+1. **Plan** (discretionary) — before committing to an approach.
+2. **Mid-run** (discretionary) — stuck, contradiction, structural
+   change, or reconcile: if advisor advice and your primary-source
+   evidence collide, this slot buys one reconcile consult naming the
+   conflict and asking which constraint breaks the tie — never silently
+   switch or silently ignore.
+3. **Blind completion** (**reserved**) — before declaring done, judged
+   cold from goal, criteria, diff, and fresh evidence, with no
+   self-assessment in the packet.
+
+The reserved slot is the predictability mechanism: it is never spent on
+a plan, mid-run, reconcile, lens, or user-summoned consult, so the
+budget cannot be exhausted before the final check. Only the user can
+waive it, explicitly ("skip the completion check"); a waived slot does
+not become a fourth discretionary consult. If both discretionary slots
+are spent and another mid-run question arises, stop and report what
+another consult would cost and why instead of borrowing the reserve.
+Lens, reconcile, and user-summoned consults spend a discretionary slot
+(1 or 2), never the reserve; if both are spent, report instead of
+borrowing it. Setting, clearing, or reporting the session model
+(`@openvisor <model>`, `@openvisor default`, bare `@openvisor`) is not a
+consult and spends no budget.
+State the budget when you frame the task and announce the remaining
+slots after each consult (`consults: 1/3 used, completion slot
+reserved`; at 2/3 the same line, since only the reserve remains; if the
+user waived it, say `completion check waived by user` instead). A re-consult on the same decision needs a changed artifact
+plus new evidence; asking again unchanged is stalling. If findings come
+back trivial-only, the loop is done.
 
 ## Lenses (optional, inside the same budget)
 

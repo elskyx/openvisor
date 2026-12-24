@@ -46,7 +46,7 @@ openvisor set to tkh/mimo-v2.5:free
 | Agent grades its own homework | Fresh-context reviewer that cannot edit, only judge |
 | "Looks done" | Blind completion consult: criteria, diff, and fresh evidence |
 | Advice anchored on the executor's conclusion | Anti-anchoring packet; the plan is stated as a plan |
-| Unbounded second-guessing | Hard budget: 3 consults, one slot reserved for reconcile |
+| Unbounded second-guessing | Hard budget: 3 consults, the third reserved for the blind completion check |
 
 ## What's in the box
 
@@ -55,7 +55,7 @@ openvisor set to tkh/mimo-v2.5:free
 | **Agent** | [`agents/openvisor.md`](agents/openvisor.md) | Read-only judge. Edit/shell/subagent/question denied **in config**, not just in the prompt. Verdict: `PROCEED / PROCEED WITH CHANGES / STOP / INSUFFICIENT CONTEXT`, max 3 blocker/major findings with `file:line` evidence, why-it-matters, confidence, what to ignore, smallest next step. |
 | **Skill** | [`skills/openvisor/SKILL.md`](skills/openvisor/SKILL.md) | Teaches the main agent *when* to consult: risk-based triggers, orient-first, the 3-consult budget, lenses, the anti-anchoring packet, finding classification. Procedure card up top for weaker models. |
 | **Commands** | [`commands/`](commands/) | `/openvisor <context>` and `/advisor <context>` on demand. No argument: picks the subject from your current plan, else the working tree. |
-| **Evals** | [`evals/`](evals/) | Trigger near-miss cases + a planted-fault packet to test whether your pinned model actually catches problems. |
+| **Evals** | [`evals/`](evals/) | Trigger near-miss cases, a planted-fault packet, the consult-cap protocol, the compatibility matrix, and a read-only regression test. |
 
 ## Install
 
@@ -197,6 +197,21 @@ faults (RLS off, browser-trusted prices, service-role key in the
 frontend, invented testimonials) and scores how many your model catches;
 [`evals/trigger-cases.json`](evals/trigger-cases.json) holds near-miss
 prompts that should and should not trigger a consult.
+[`evals/consult-cap.md`](evals/consult-cap.md) is the protocol for
+testing the 3-consult cap itself (0 vs 1 vs 3 on the same tasks:
+severity-weighted misses, false alarms, cost/latency, and how often the
+budget runs out before the reserved blind completion check).
+[`evals/compatibility-matrix.md`](evals/compatibility-matrix.md) lists
+the `provider/model-id` cases to verify on your OpenCode version —
+session set vs one-call override, unavailable IDs, and the error shown,
+with the resolved model and version recorded (never credentials).
+[`evals/test_readonly.py`](evals/test_readonly.py) is a regression test
+that the shipped agent config denies edit, shell, subagent, and question
+tools, so the advisor cannot write or spawn a write-capable subagent:
+
+```bash
+python3 evals/test_readonly.py
+```
 
 ## Honest limits
 
@@ -215,6 +230,7 @@ prompts that should and should not trigger a consult.
     edit: deny
     bash: deny
     task: deny
+    question: deny
   ```
 
 ## Prior art
